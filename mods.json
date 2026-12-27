@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Мой первый мод",
+    "mcVersion": "1.20.1",
+    "loader": "Forge",
+    "category": "Геймплей",
+    "modVersion": "1.0.0",
+    "side": "Клиент и сервер",
+    "description": "Короткое описание: что добавляет или меняет мод.",
+    "fullDescription": "Подробное описание: как мод работает в игре и что в нём есть.",
+    "dependencies": [],
+    "changelog": [
+      "1.0.0 — первый релиз мода."
+    ],
+    "image": "",
+    "download": "https://github.com"
+  }
+]
