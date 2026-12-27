@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мои моды для Minecraft</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Мои моды для Minecraft</h1>
+      <p>Авторские моды и дополнения — прямые .jar без рекламы и лишних переходов.</p>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Поиск мода по названию или описанию...">
+      <select id="version">
+        <option value="all">Все версии MC</option>
+        <option value="1.21.1">1.21.1</option>
+        <option value="1.20.1">1.20.1</option>
+        <option value="1.19.2">1.19.2</option>
+      </select>
+      <select id="loader">
+        <option value="all">Все загрузчики</option>
+        <option value="Forge">Forge</option>
+        <option value="Fabric">Fabric</option>
+        <option value="NeoForge">NeoForge</option>
+        <option value="Quilt">Quilt</option>
+      </select>
+      <select id="category">
+        <option value="all">Все категории</option>
+        <option value="Геймплей">Геймплей</option>
+        <option value="Мобы">Мобы</option>
+        <option value="Оружие и броня">Оружие и броня</option>
+        <option value="Физика и графика">Физика и графика</option>
+        <option value="Утилиты">Утилиты</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="grid" class="grid"></main>
+
+  <dialog id="modal" class="modal">
+    <div id="modal-content"></div>
+  </dialog>
+
+  <script>
+    let allMods = [];
+    const grid = document.getElementById('grid');
+    const search = document.getElementById('search');
+    const version = document.getElementById('version');
+    const loader = document.getElementById('loader');
+    const category = document.getElementById('category');
+    const modal = document.getElementById('modal');
+    const modalContent = document.getElementById('modal-content');
+
+    function openMod(index) {
+      const m = allMods[index];
+      const deps = m.dependencies && m.dependencies.length
+        ? m.dependencies.join(', ')
+        : 'Не требуются';
+      const changes = m.changelog && m.changelog.length
+        ? `<ul>${m.changelog.map(c => `<li>${c}</li>`).join('')}</ul>`
+        : '<p>Пока без записей.</p>';
+
+      modalContent.innerHTML = `
+        <button class="close" id="close-modal" aria-label="Закрыть">✕</button>
+        ${m.image ? `<img class="modal-cover" src="${m.image}" alt="${m.title}">` : ''}
+        <div class="tags">
+          <span>MC ${m.mcVersion}</span>
+          <span>${m.loader}</span>
+          <span>${m.category}</span>
+          <span>v${m.modVersion}</span>
+          ${m.side ? `<span>${m.side}</span>` : ''}
+        </div>
+        <h2>${m.title}</h2>
+        <p class="full-desc">${m.fullDescription || m.description}</p>
+        <div class="info-box">
+          <p><strong>Зависимости:</strong> ${deps}</p>
+          <p><strong>Установка:</strong> скачай файл <code>.jar</code> и закинь в папку <code>.minecraft/mods</code> для нужной версии и загрузчика.</p>
+        </div>
+        <h3>Список изменений</h3>
+        <div class="changelog">${changes}</div>
+        <a class="btn download-lg" href="${m.download}" target="_blank" rel="noopener">Скачать ${m.title} (${m.modVersion})</a>
+      `;
+      modal.showModal();
+      document.getElementById('close-modal').onclick = () => modal.close();
+    }
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.close();
+    });
+
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      const v = version.value;
+      const l = loader.value;
+      const c = category.value;
+
+      const items = allMods
+        .map((m, idx) => ({ m, idx }))
+        .filter(({ m }) => {
+          const text = (m.title + ' ' + m.description + ' ' + m.mcVersion + ' ' + m.category).toLowerCase();
+          return (
+            text.includes(q) &&
+            (v === 'all' || m.mcVersion === v) &&
+            (l === 'all' || m.loader === l) &&
+            (c === 'all' || m.category === c)
+          );
+        });
+
+      if (!items.length) {
+        grid.innerHTML = '<p class="empty">Под выбранные фильтры модов пока нет.</p>';
+        return;
+      }
+
+      grid.innerHTML = items.map(({ m, idx }) => `
+        <article class="card">
+          ${m.image ? `<img src="${m.image}" alt="${m.title}" loading="lazy">` : '<div class="no-img">MC</div>'}
+          <div class="body">
+            <div class="tags">
+              <span>${m.mcVersion}</span>
+              <span>${m.loader}</span>
+              <span>${m.category}</span>
+            </div>
+            <h2>${m.title}</h2>
+            <p>${m.description}</p>
+            <div class="actions">
+              <button class="btn-ghost" onclick="openMod(${idx})">Подробнее</button>
+              <a class="btn" href="${m.download}" target="_blank" rel="noopener">Скачать</a>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    fetch('mods.json')
+      .then(r => r.json())
+      .then(data => {
+        allMods = data;
+        render();
+      });
+
+    [search, version, loader, category].forEach(el => el.addEventListener('input', render));
+  </script>
+</body>
+</html>
